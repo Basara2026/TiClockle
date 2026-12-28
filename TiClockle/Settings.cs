@@ -19,6 +19,12 @@ public class Settings
     public string MarkColor { get; set; } = "#F4F5F8";
     public string HandColor { get; set; } = "#F4F5F8";
     public string SecondColor { get; set; } = "#FF453A";
+    public HandImage HourImage { get; set; } = new();
+    public HandImage MinuteImage { get; set; } = new();
+    public HandImage SecondImage { get; set; } = new();
+    public HandImage CapImage { get; set; } = new();
+    public CapMode Cap { get; set; } = CapMode.Standard;
+    public string CapColor { get; set; } = "#FF453A";
     public DateLine? Date1 { get; set; }
     public DateLine? Date2 { get; set; }
 
@@ -52,4 +58,15 @@ public class DateLine
     public double Y { get; set; } = 0.35;
     public double Size { get; set; } = 0.13;
     public double Opacity { get; set; } = 1;
+}
+
+public enum CapMode { Standard, Image, None }
+
+public class HandImage
+{
+    public string? File { get; set; } // 画像ファイルのフルパス
+    public bool Tint { get; set; }    // true: 設定の色で塗る
+
+    public double TintStrength { get; set; } = 0.5; // 塗る色の濃さ(1で単色)
+    public double Opacity { get; set; } = 1;         // 画像全体の不透明度
 }

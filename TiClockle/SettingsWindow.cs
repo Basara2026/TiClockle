@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 namespace TiClockle;
@@ -37,6 +38,8 @@ public class SettingsWindow : Window
         Pick("時針・分針の色", s.HandColor, v => s.HandColor = v);
         Pick("秒針の色", s.SecondColor, v => s.SecondColor = v);
 
+        HandSection(s);
+
         var language = System.Windows.Markup.XmlLanguage.GetLanguage("ja-jp");
         var fonts = System.Windows.Media.Fonts.SystemFontFamilies
             .Select(f => new FontItem(f.FamilyNames.TryGetValue(language, out var name) ? name : f.Source, f.Source))
@@ -44,6 +47,72 @@ public class SettingsWindow : Window
             .ToList();
         DateSection("日付 1行目", s.Date1!, fonts);
         DateSection("日付 2行目", s.Date2!, fonts);
+    }
+
+    void HandSection(Settings s)
+    {
+        var parent = target;
+        target = new StackPanel();
+        parent.Children.Add(new Expander { Header = "針と中心の軸の画像", Content = target,
+            HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 12, 0, 0) });
+        target.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap,
+            Text = "正方形の透過PNG(12時の向き、中央が回転の中心)を指定してください。" });
+
+        ImageRow("短針", "hour", s.HourImage);
+        ImageRow("長針", "minute", s.MinuteImage);
+        ImageRow("秒針", "second", s.SecondImage);
+
+        var mode = new ComboBox { ItemsSource = new[] { "標準の描画", "画像", "表示しない" }, SelectedIndex = (int)s.Cap };
+        mode.SelectionChanged += (_, _) => { s.Cap = (CapMode)mode.SelectedIndex; apply(); };
+        Row("中心の軸", mode);
+        ImageRow("軸の画像", "cap", s.CapImage);
+        Pick("軸を塗る色", s.CapColor, v => s.CapColor = v);
+        target = parent;
+    }
+
+    void ImageRow(string label, string slot, HandImage setting)
+    {
+        var name = new TextBlock { Text = Path.GetFileName(setting.File) ?? "指定なし", ToolTip = setting.File,
+            TextWrapping = TextWrapping.Wrap };
+        var select = new Button { Content = "選択..." };
+        var clear = new Button { Content = "解除", Margin = new Thickness(8, 0, 0, 0) };
+        var tint = new CheckBox { Content = "設定の色で塗る", IsChecked = setting.Tint };
+
+        void Set(string? file)
+        {
+            setting.File = file;
+            name.Text = Path.GetFileName(file) ?? "指定なし";
+            name.ToolTip = file;
+            ClockFace.ClearImageCache();
+            apply();
+        }
+
+        select.Click += (_, _) =>
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG 画像|*.png" };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                // 画像として読めることを確認して、元の場所のパスを保存する
+                using (var stream = File.OpenRead(dialog.FileName))
+                    System.Windows.Media.Imaging.BitmapDecoder.Create(stream,
+                        System.Windows.Media.Imaging.BitmapCreateOptions.None,
+                        System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                Set(dialog.FileName);
+            }
+            catch (Exception ex) { MessageBox.Show(this, "画像を設定できません。\n" + ex.Message, "TiClockle"); }
+        };
+        clear.Click += (_, _) => Set(null);
+        tint.Click += (_, _) => { setting.Tint = tint.IsChecked == true; apply(); };
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+        buttons.Children.Add(select);
+        buttons.Children.Add(clear);
+        Row(label, name);
+        target.Children.Add(buttons);
+        target.Children.Add(tint);
+        Slide("色の濃さ", 0, 1, setting.TintStrength, v => setting.TintStrength = v);
+        Slide("画像の不透明度", 0.1, 1, setting.Opacity, v => setting.Opacity = v);
     }
 
     void DateSection(string title, DateLine line, List<FontItem> fonts)

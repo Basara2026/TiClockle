@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 namespace TiClockle;
 
 public class ClockFace : FrameworkElement
@@ -32,6 +33,7 @@ public class ClockFace : FrameworkElement
         // 元画像(1024x1024)の座標で描いて、表示サイズに拡大縮小する
         double size = Math.Min(ActualWidth, ActualHeight);
         if (size <= 0) return;
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
         dc.PushTransform(new ScaleTransform(size / 1024, size / 1024));
         var o = new Point(512, 512);
 
@@ -69,18 +71,105 @@ public class ClockFace : FrameworkElement
         var second = Paint(S.SecondColor);
         var shadow = Paint("#000000", 0.35);
         var so = new Point(o.X + 7, o.Y + 10);
+        var hourImage = Load(S.HourImage.File);
+        var minuteImage = Load(S.MinuteImage.File);
+        var secondImage = Load(S.SecondImage.File);
+        var capImage = S.Cap == CapMode.Image ? Load(S.CapImage.File) : null;
+        // 軸に画像を指定して読み込めない場合は、標準の描画にする
+        bool standardCap = S.Cap == CapMode.Standard || (S.Cap == CapMode.Image && capImage == null);
 
-        Line(dc, shadow, so, h, -58, 255, 34);
-        Line(dc, hand, o, h, -58, 255, 34);
-        Line(dc, shadow, so, m, -70, 385, 24);
-        Line(dc, hand, o, m, -70, 385, 24);
-        dc.DrawEllipse(hand, null, o, 34, 34);
-        Line(dc, shadow, so, s, -104, 405, 7);
-        Line(dc, second, o, s, -104, 405, 7);
-        Line(dc, second, o, s, -104, -50, 21);
-        dc.DrawEllipse(second, null, o, 23, 23);
-        dc.DrawEllipse(Paint("#151923"), null, o, 8, 8);
+        if (hourImage != null) DrawImage(dc, hourImage, h, S.HourImage, hand, shadow);
+        else
+        {
+            Line(dc, shadow, so, h, -58, 255, 34);
+            Line(dc, hand, o, h, -58, 255, 34);
+        }
+        if (minuteImage != null) DrawImage(dc, minuteImage, m, S.MinuteImage, hand, shadow);
+        else
+        {
+            Line(dc, shadow, so, m, -70, 385, 24);
+            Line(dc, hand, o, m, -70, 385, 24);
+        }
+        if (standardCap) dc.DrawEllipse(hand, null, o, 34, 34);
+        if (secondImage != null) DrawImage(dc, secondImage, s, S.SecondImage, second, shadow);
+        else
+        {
+            Line(dc, shadow, so, s, -104, 405, 7);
+            Line(dc, second, o, s, -104, 405, 7);
+            Line(dc, second, o, s, -104, -50, 21);
+        }
+        if (standardCap)
+        {
+            dc.DrawEllipse(second, null, o, 23, 23);
+            dc.DrawEllipse(Paint("#151923"), null, o, 8, 8);
+        }
+        else if (capImage != null)
+            DrawImage(dc, capImage, 0, S.CapImage, Paint(S.CapColor), shadow);
         dc.Pop();
+    }
+
+    static readonly Dictionary<string, BitmapImage?> images = new();
+
+    public static void ClearImageCache() => images.Clear();
+
+    static BitmapImage? Load(string? file)
+    {
+        if (string.IsNullOrEmpty(file)) return null;
+        if (images.TryGetValue(file, out var cached)) return cached;
+        BitmapImage? image = null;
+        try
+        {
+            image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad; // ファイルをロックしない
+            image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            image.UriSource = new Uri(file, UriKind.Absolute);
+            image.EndInit();
+            image.Freeze();
+        }
+        catch { image = null; }
+        return images[file] = image;
+    }
+
+    // 画像全体を盤面の内側の直径(950)に合わせ、中央を軸にして回転する
+    static void DrawImage(DrawingContext dc, BitmapImage image, double deg, HandImage setting, Brush color, Brush shadow)
+    {
+        double scale = 950.0 / Math.Max(image.PixelWidth, image.PixelHeight);
+        double w = image.PixelWidth * scale, h = image.PixelHeight * scale;
+        var rect = new Rect(512 - w / 2, 512 - h / 2, w, h);
+        var mask = new ImageBrush(image);
+
+        void Paste(Brush brush)
+        {
+            dc.PushOpacityMask(mask); // 画像の形に切り抜いて塗る
+            dc.DrawRectangle(brush, null, rect);
+            dc.Pop();
+        }
+
+        void Draw(double dx, double dy, bool isShadow)
+        {
+            dc.PushTransform(new TranslateTransform(dx, dy));
+            dc.PushTransform(new RotateTransform(deg, 512, 512));
+            dc.PushOpacity(setting.Opacity);
+            if (isShadow) Paste(shadow);
+            else
+            {
+                dc.DrawImage(image, rect);
+                if (setting.Tint)
+                {
+                    // 元の画像の上に色を重ねる
+                    dc.PushOpacity(setting.TintStrength);
+                    Paste(color);
+                    dc.Pop();
+                }
+            }
+            dc.Pop();
+            dc.Pop();
+            dc.Pop();
+        }
+
+        Draw(7, 10, true);
+        Draw(0, 0, false);
     }
 
     static void Line(DrawingContext dc, Brush b, Point o, double deg, double from, double to, double width,
