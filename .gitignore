@@ -1,0 +1,22 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ビルド出力
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+artifacts/
+TestResults/
+
+# 実行時に作られる設定ファイル
+TiClockle.json
+
+# その他
+*.log
+*.zip
+Thumbs.db
+Desktop.ini
