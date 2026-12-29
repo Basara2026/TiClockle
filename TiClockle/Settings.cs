@@ -22,6 +22,9 @@ public class Settings
     public HandImage FaceImage { get; set; } = new();
     public HandImage TicksImage { get; set; } = new();
     public bool ShowBezel { get; set; } = true;
+    public bool ShowTicks { get; set; } = true;
+    public double HandScale { get; set; } = 475.0 / 508; // 針を縮小するときの倍率
+    public bool ShrinkHands { get; set; }   // 枠を表示しないときだけ有効
     public HandImage HourImage { get; set; } = new();
     public HandImage MinuteImage { get; set; } = new();
     public HandImage SecondImage { get; set; } = new();

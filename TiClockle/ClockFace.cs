@@ -63,7 +63,8 @@ public class ClockFace : FrameworkElement
         var mark = Paint(S.MarkColor);
         var minor = Paint(S.MarkColor, 0.5);
         var ticksImage = Load(S.TicksImage.File);
-        if (ticksImage != null)
+        if (!S.ShowTicks) { } // 目盛を表示しない
+        else if (ticksImage != null)
             DrawImage(dc, ticksImage, 0, S.TicksImage, mark, null, S.TicksImage.Opacity);
         else
         {
@@ -81,6 +82,13 @@ public class ClockFace : FrameworkElement
         double h = (now.Hour % 12 + now.Minute / 60.0) * 30;
         double m = (now.Minute + now.Second / 60.0) * 6;
         double s = now.Second * 6;
+        // 針を縮小する場合は、針と軸の倍率だけを差し替える
+        if (!S.ShowBezel && S.ShrinkHands)
+        {
+            dc.Pop();
+            double k = 508.0 / 475 * S.HandScale;
+            dc.PushTransform(new ScaleTransform(k, k, 512, 512));
+        }
         var hand = Paint(S.HandColor);
         var second = Paint(S.SecondColor);
         var shadow = Paint("#000000", 0.35);

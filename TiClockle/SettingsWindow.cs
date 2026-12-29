@@ -55,7 +55,33 @@ public class SettingsWindow : Window
         Slide("文字盤の不透明度", 0, 1, s.FaceOpacity, v => s.FaceOpacity = v);
         Pick("文字盤の色", s.FaceColor, v => s.FaceColor = v);
         ImageRows("文字盤の画像", s.FaceImage, false);
-        Check("枠を表示", s.ShowBezel, v => s.ShowBezel = v);
+        // 「枠を表示」の右に「針を縮小する」(枠を表示しないときだけ設定できる)
+        var bezel = new CheckBox { Content = "枠を表示", IsChecked = s.ShowBezel };
+        var shrink = new CheckBox { Content = "針を縮小する", IsChecked = s.ShrinkHands,
+            IsEnabled = !s.ShowBezel, Margin = new Thickness(16, 0, 0, 0) };
+        var frameRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        frameRow.Children.Add(bezel);
+        frameRow.Children.Add(shrink);
+        target.Children.Add(frameRow);
+        Slide("針の大きさ", 0.5, 1, s.HandScale, v => s.HandScale = v);
+        var scaleRow = (FrameworkElement)target.Children[^1];
+        // 項目名の文字は無効でも色が変わらないため、行全体を薄くする
+        scaleRow.IsEnabledChanged += (_, _) => scaleRow.Opacity = scaleRow.IsEnabled ? 1 : 0.4;
+        bezel.Click += (_, _) =>
+        {
+            s.ShowBezel = bezel.IsChecked == true;
+            shrink.IsEnabled = !s.ShowBezel;
+            scaleRow.IsEnabled = !s.ShowBezel && s.ShrinkHands;
+            apply();
+        };
+        shrink.Click += (_, _) =>
+        {
+            s.ShrinkHands = shrink.IsChecked == true;
+            scaleRow.IsEnabled = !s.ShowBezel && s.ShrinkHands;
+            apply();
+        };
+        scaleRow.IsEnabled = !s.ShowBezel && s.ShrinkHands;
+        Check("目盛を表示", s.ShowTicks, v => s.ShowTicks = v);
         Pick("目盛の色", s.MarkColor, v => s.MarkColor = v);
         ImageRows("目盛の画像", s.TicksImage);
         DateSection("日付 1行目", s.Date1!, fonts);
