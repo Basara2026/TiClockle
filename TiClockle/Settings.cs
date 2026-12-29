@@ -19,6 +19,9 @@ public class Settings
     public string MarkColor { get; set; } = "#F4F5F8";
     public string HandColor { get; set; } = "#F4F5F8";
     public string SecondColor { get; set; } = "#FF453A";
+    public HandImage FaceImage { get; set; } = new();
+    public HandImage TicksImage { get; set; } = new();
+    public bool ShowBezel { get; set; } = true;
     public HandImage HourImage { get; set; } = new();
     public HandImage MinuteImage { get; set; } = new();
     public HandImage SecondImage { get; set; } = new();
