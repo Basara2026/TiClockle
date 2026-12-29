@@ -48,16 +48,30 @@ public class ClockFace : FrameworkElement
         fill.GradientStops.Add(new(Mix(face, Colors.Black, 0.75), 1));
 
         dc.DrawEllipse(Paint("#01000000"), null, o, 508, 508);
-        dc.DrawEllipse(fill, null, o, 475, 475);
-        dc.DrawGeometry(Metal("#D6DADF", "#62666F", "#AEB2BA"), null, Ring(o, 508, 487));
-        dc.DrawGeometry(Metal("#474B54", "#656973", "#8A8E97"), null, Ring(o, 487, 475));
+        // 枠を表示しない場合は、内側(半径475)を外周いっぱいに拡大する
+        if (!S.ShowBezel) dc.PushTransform(new ScaleTransform(508.0 / 475, 508.0 / 475, 512, 512));
+        var faceImage = Load(S.FaceImage.File);
+        if (faceImage != null)
+            DrawImage(dc, faceImage, 0, S.FaceImage, Paint(S.FaceColor), null, S.FaceOpacity);
+        else dc.DrawEllipse(fill, null, o, 475, 475);
+        if (S.ShowBezel)
+        {
+            dc.DrawGeometry(Metal("#D6DADF", "#62666F", "#AEB2BA"), null, Ring(o, 508, 487));
+            dc.DrawGeometry(Metal("#474B54", "#656973", "#8A8E97"), null, Ring(o, 487, 475));
+        }
 
         var mark = Paint(S.MarkColor);
         var minor = Paint(S.MarkColor, 0.5);
-        for (int i = 0; i < 60; i++)
+        var ticksImage = Load(S.TicksImage.File);
+        if (ticksImage != null)
+            DrawImage(dc, ticksImage, 0, S.TicksImage, mark, null, S.TicksImage.Opacity);
+        else
         {
-            if (i % 5 == 0) Line(dc, mark, o, i * 6, 393, 448, 20, PenLineCap.Flat);
-            else Line(dc, minor, o, i * 6, 427, 447, 5, PenLineCap.Flat);
+            for (int i = 0; i < 60; i++)
+            {
+                if (i % 5 == 0) Line(dc, mark, o, i * 6, 393, 448, 20, PenLineCap.Flat);
+                else Line(dc, minor, o, i * 6, 427, 447, 5, PenLineCap.Flat);
+            }
         }
 
         var now = DateTime.Now;
@@ -78,20 +92,20 @@ public class ClockFace : FrameworkElement
         // 軸に画像を指定して読み込めない場合は、標準の描画にする
         bool standardCap = S.Cap == CapMode.Standard || (S.Cap == CapMode.Image && capImage == null);
 
-        if (hourImage != null) DrawImage(dc, hourImage, h, S.HourImage, hand, shadow);
+        if (hourImage != null) DrawImage(dc, hourImage, h, S.HourImage, hand, shadow, S.HourImage.Opacity);
         else
         {
             Line(dc, shadow, so, h, -58, 255, 34);
             Line(dc, hand, o, h, -58, 255, 34);
         }
-        if (minuteImage != null) DrawImage(dc, minuteImage, m, S.MinuteImage, hand, shadow);
+        if (minuteImage != null) DrawImage(dc, minuteImage, m, S.MinuteImage, hand, shadow, S.MinuteImage.Opacity);
         else
         {
             Line(dc, shadow, so, m, -70, 385, 24);
             Line(dc, hand, o, m, -70, 385, 24);
         }
         if (standardCap) dc.DrawEllipse(hand, null, o, 34, 34);
-        if (secondImage != null) DrawImage(dc, secondImage, s, S.SecondImage, second, shadow);
+        if (secondImage != null) DrawImage(dc, secondImage, s, S.SecondImage, second, shadow, S.SecondImage.Opacity);
         else
         {
             Line(dc, shadow, so, s, -104, 405, 7);
@@ -104,7 +118,8 @@ public class ClockFace : FrameworkElement
             dc.DrawEllipse(Paint("#151923"), null, o, 8, 8);
         }
         else if (capImage != null)
-            DrawImage(dc, capImage, 0, S.CapImage, Paint(S.CapColor), shadow);
+            DrawImage(dc, capImage, 0, S.CapImage, Paint(S.CapColor), shadow, S.CapImage.Opacity);
+        if (!S.ShowBezel) dc.Pop();
         dc.Pop();
     }
 
@@ -132,7 +147,7 @@ public class ClockFace : FrameworkElement
     }
 
     // 画像全体を盤面の内側の直径(950)に合わせ、中央を軸にして回転する
-    static void DrawImage(DrawingContext dc, BitmapImage image, double deg, HandImage setting, Brush color, Brush shadow)
+    static void DrawImage(DrawingContext dc, BitmapImage image, double deg, HandImage setting, Brush color, Brush? shadow, double opacity)
     {
         double scale = 950.0 / Math.Max(image.PixelWidth, image.PixelHeight);
         double w = image.PixelWidth * scale, h = image.PixelHeight * scale;
@@ -150,8 +165,8 @@ public class ClockFace : FrameworkElement
         {
             dc.PushTransform(new TranslateTransform(dx, dy));
             dc.PushTransform(new RotateTransform(deg, 512, 512));
-            dc.PushOpacity(setting.Opacity);
-            if (isShadow) Paste(shadow);
+            dc.PushOpacity(opacity);
+            if (isShadow) Paste(shadow!);
             else
             {
                 dc.DrawImage(image, rect);
@@ -168,7 +183,7 @@ public class ClockFace : FrameworkElement
             dc.Pop();
         }
 
-        Draw(7, 10, true);
+        if (shadow != null) Draw(7, 10, true);
         Draw(0, 0, false);
     }
 
