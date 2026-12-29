@@ -26,7 +26,22 @@ public class SettingsWindow : Window
             if (b.IsEmpty) return;
             (s.DialogLeft, s.DialogTop, s.DialogWidth, s.DialogHeight) = (b.Left, b.Top, b.Width, b.Height);
         };
-        Content = tabs;
+        // 右下にバージョンを表示し、残りの領域をタブにする
+        var version = typeof(SettingsWindow).Assembly.GetName().Version!.ToString(3);
+        var footer = new TextBlock
+        {
+            Text = "TiClockle Version " + version,
+            FontFamily = SystemFonts.MessageFontFamily,
+            FontSize = SystemFonts.MessageFontSize - 96.0 / 72, // 1pt 小さくする
+            Foreground = System.Windows.Media.Brushes.Gray,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 0, 12, 8)
+        };
+        DockPanel.SetDock(footer, Dock.Bottom);
+        var root = new DockPanel();
+        root.Children.Add(footer);
+        root.Children.Add(tabs);
+        Content = root;
 
         var language = System.Windows.Markup.XmlLanguage.GetLanguage("ja-jp");
         var fonts = System.Windows.Media.Fonts.SystemFontFamilies
@@ -37,14 +52,17 @@ public class SettingsWindow : Window
         AddTab("時計本体");
         Slide("大きさ", 80, 800, s.Size, v => s.Size = v);
         Slide("全体の不透明度", 0.1, 1, s.Opacity, v => s.Opacity = v);
-        Slide("盤面の不透明度", 0, 1, s.FaceOpacity, v => s.FaceOpacity = v);
-        Pick("盤面の色", s.FaceColor, v => s.FaceColor = v);
+        Slide("文字盤の不透明度", 0, 1, s.FaceOpacity, v => s.FaceOpacity = v);
+        Pick("文字盤の色", s.FaceColor, v => s.FaceColor = v);
+        ImageRows("文字盤の画像", s.FaceImage, false);
+        Check("枠を表示", s.ShowBezel, v => s.ShowBezel = v);
         Pick("目盛の色", s.MarkColor, v => s.MarkColor = v);
+        ImageRows("目盛の画像", s.TicksImage);
         DateSection("日付 1行目", s.Date1!, fonts);
         DateSection("日付 2行目", s.Date2!, fonts);
 
         AddTab("針・軸");
-        Pick("時針・分針の色", s.HandColor, v => s.HandColor = v);
+        Pick("短針・長針の色", s.HandColor, v => s.HandColor = v);
         Pick("秒針の色", s.SecondColor, v => s.SecondColor = v);
         Header("画像の指定");
         target.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap,
@@ -112,7 +130,7 @@ public class SettingsWindow : Window
         box.AddHandler(System.Windows.Controls.Primitives.TextBoxBase.TextChangedEvent,
             new TextChangedEventHandler((_, _) => { set(box.Text); apply(); }));
 
-    void ImageRows(string label, HandImage setting)
+    void ImageRows(string label, HandImage setting, bool withOpacity = true)
     {
         var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center };
@@ -161,13 +179,19 @@ public class SettingsWindow : Window
         Row(label, panel);
         Check("設定の色で塗る", setting.Tint, v => setting.Tint = v);
         Slide("色の濃さ", 0, 1, setting.TintStrength, v => setting.TintStrength = v);
-        Slide("画像の不透明度", 0.1, 1, setting.Opacity, v => setting.Opacity = v);
+        if (withOpacity) Slide("画像の不透明度", 0.1, 1, setting.Opacity, v => setting.Opacity = v);
     }
 
     void DateSection(string title, DateLine line, List<FontItem> fonts)
     {
-        Header(title);
-        Check("表示する", line.Show, v => line.Show = v);
+        // 見出しの右側に「表示する」を置く
+        var show = new CheckBox { Content = "表示する", IsChecked = line.Show, Margin = new Thickness(16, 0, 0, 0) };
+        show.Click += (_, _) => { line.Show = show.IsChecked == true; apply(); };
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 20, 0, 0) };
+        head.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Bold,
+            VerticalAlignment = VerticalAlignment.Center });
+        head.Children.Add(show);
+        target.Children.Add(head);
 
         var format = new ComboBox { IsEditable = true, Text = line.Format,
             ItemsSource = new[] { "M/d (ddd)", "yyyy/MM/dd", "M月d日(dddd)", "yyyy年", "dddd", "MM.dd ddd" } };
