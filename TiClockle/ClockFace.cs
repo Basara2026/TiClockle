@@ -206,7 +206,7 @@ public class ClockFace : FrameworkElement
     void DrawDate(DrawingContext dc, Point o, double r, DateTime now, DateLine line)
     {
         string text;
-        try { text = now.ToString(line.Format, CultureInfo.GetCultureInfo("ja-JP")); }
+        try { text = now.ToString(line.Format, CultureInfo.GetCultureInfo(line.English ? "en-US" : "ja-JP")); }
         catch (FormatException) { text = "書式エラー"; }
 
         var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
