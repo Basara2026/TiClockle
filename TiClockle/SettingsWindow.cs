@@ -219,6 +219,7 @@ public class SettingsWindow : Window
         head.Children.Add(show);
         target.Children.Add(head);
 
+        Check("文字に影を付ける", line.Shadow, v => line.Shadow = v);
         Check("月・曜日を英語で表示", line.English, v => line.English = v);
 
         var format = new ComboBox { IsEditable = true, Text = line.Format,

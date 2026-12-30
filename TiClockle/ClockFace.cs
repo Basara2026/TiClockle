@@ -209,9 +209,15 @@ public class ClockFace : FrameworkElement
         try { text = now.ToString(line.Format, CultureInfo.GetCultureInfo(line.English ? "en-US" : "ja-JP")); }
         catch (FormatException) { text = "書式エラー"; }
 
-        var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(line.Font), Math.Max(1, r * line.Size), Paint(line.Color, line.Opacity),
+        FormattedText Create(Brush brush) => new(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            new Typeface(line.Font), Math.Max(1, r * line.Size), brush,
             VisualTreeHelper.GetDpi(this).PixelsPerDip) { TextAlignment = TextAlignment.Center };
-        dc.DrawText(ft, new Point(o.X + r * line.X, o.Y + r * line.Y - ft.Height / 2));
+
+        var ft = Create(Paint(line.Color, line.Opacity));
+        var position = new Point(o.X + r * line.X, o.Y + r * line.Y - ft.Height / 2);
+        // 影は針の影(右へ7、下へ10)と同じ向き。文字は細いので距離は短くする
+        if (line.Shadow)
+            dc.DrawText(Create(Paint("#000000", 0.5 * line.Opacity)), new Point(position.X + 4.2, position.Y + 6));
+        dc.DrawText(ft, position);
     }
 }

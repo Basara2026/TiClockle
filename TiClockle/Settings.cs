@@ -58,6 +58,7 @@ public class DateLine
 {
     public bool Show { get; set; } = true;
     public string Format { get; set; } = "M/d (ddd)";
+    public bool Shadow { get; set; }  // 文字に影を付ける
     public bool English { get; set; } // 月と曜日を英語で表示
     public string Font { get; set; } = "Yu Gothic UI";
     public string Color { get; set; } = "#C8CCD4";
