@@ -219,17 +219,20 @@ public class SettingsWindow : Window
         head.Children.Add(show);
         target.Children.Add(head);
 
+        Check("月・曜日を英語で表示", line.English, v => line.English = v);
+
         var format = new ComboBox { IsEditable = true, Text = line.Format,
-            ItemsSource = new[] { "M/d (ddd)", "yyyy/MM/dd", "M月d日(dddd)", "yyyy年", "dddd", "MM.dd ddd" } };
+            ItemsSource = new[] { "M/d (ddd)", "MMM d (ddd)", "MMMM d, yyyy", "yyyy/MM/dd", "M月d日(dddd)", "yyyy年", "dddd", "MM.dd ddd" } };
         Watch(format, v => line.Format = v);
         Row("書式", format);
 
-        var font = new ComboBox { ItemsSource = fonts, DisplayMemberPath = nameof(FontItem.Name),
+        var font = new ComboBox { ItemsSource = fonts, ItemTemplate = FontTemplate, ItemsPanel = FontPanel,
             SelectedValuePath = nameof(FontItem.Source), SelectedValue = line.Font };
         font.SelectionChanged += (_, _) =>
         {
             if (font.SelectedValue is string source) { line.Font = source; apply(); }
         };
+        TextSearch.SetTextPath(font, nameof(FontItem.Name)); // キー入力で名前を検索
         Row("フォント", font);
         Pick("色", line.Color, v => line.Color = v);
         Slide("横位置", -0.6, 0.6, line.X, v => line.X = v);
@@ -238,5 +241,29 @@ public class SettingsWindow : Window
         Slide("不透明度", 0, 1, line.Opacity, v => line.Opacity = v);
     }
 
-    record FontItem(string Name, string Source);
+    const string Xaml = "xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'";
+
+    // 一覧の各項目を、そのフォントの書体で表示する
+    static readonly DataTemplate FontTemplate = (DataTemplate)System.Windows.Markup.XamlReader.Parse(
+        $"<DataTemplate {Xaml}><TextBlock Text='{{Binding Name}}' FontFamily='{{Binding Preview}}'/></DataTemplate>");
+
+    // 表示される項目だけを作成して、一覧を軽くする
+    static readonly ItemsPanelTemplate FontPanel = (ItemsPanelTemplate)System.Windows.Markup.XamlReader.Parse(
+        $"<ItemsPanelTemplate {Xaml}><VirtualizingStackPanel/></ItemsPanelTemplate>");
+
+    // record にはしないこと。record は Preview のキャッシュまで比較に含めるため、
+    // 表示後にハッシュ値が変わり、ComboBox の選択が正しく動かなくなる
+    sealed class FontItem(string name, string source)
+    {
+        public string Name { get; } = name;
+        public string Source { get; } = source;
+
+        System.Windows.Media.FontFamily? preview;
+
+        // 記号フォントは名前が読めないため、標準のフォントで表示する
+        public System.Windows.Media.FontFamily Preview => preview ??=
+            new System.Windows.Media.Typeface(Source).TryGetGlyphTypeface(out var glyph) && glyph.Symbol
+                ? SystemFonts.MessageFontFamily
+                : new System.Windows.Media.FontFamily(Source);
+    }
 }
