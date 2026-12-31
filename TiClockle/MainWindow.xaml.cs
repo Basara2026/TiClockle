@@ -76,9 +76,34 @@ public partial class MainWindow : Window
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
+        pressed = s.Locked;
         if (s.Locked) return;
         DragMove();
         Save();
+    }
+
+    bool pressed; // 固定中に時計の上で左ボタンを押した
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        if (!pressed) return;
+        pressed = false;
+        if (s.Locked) OpenNotificationCenter();
+    }
+
+    [DllImport("user32.dll")]
+    static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extraInfo);
+
+    // 通知センターを開くショートカット(Windows + N)を送る
+    static void OpenNotificationCenter()
+    {
+        const byte LeftWindows = 0x5B, N = 0x4E;
+        const uint Extended = 0x1, KeyUp = 0x2;
+        keybd_event(LeftWindows, 0, Extended, UIntPtr.Zero);
+        keybd_event(N, 0, 0, UIntPtr.Zero);
+        keybd_event(N, 0, KeyUp, UIntPtr.Zero);
+        keybd_event(LeftWindows, 0, Extended | KeyUp, UIntPtr.Zero);
     }
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
